@@ -323,13 +323,14 @@ function updateStylePreview() {
 function renderOutputs(jobName, outputs) {
   const el = $('#outs');
   if (!outputs.length) { el.innerHTML = ''; return; }
+  const ts = Date.now();
   el.innerHTML = outputs.map(o => {
     const url = '/out/' + encodeURIComponent(jobName) + '/' + encodeURIComponent(o);
     return `<div class="out-item">
       <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o)}</span>
       <span class="out-links">
-        <a href="${url}" target="_blank">Preview</a>
-        <a href="${url}?download=1">Download</a>
+        <a href="${url}?v=${ts}" target="_blank">Preview</a>
+        <a href="${url}?download=1&v=${ts}">Download</a>
       </span>
     </div>`;
   }).join('');

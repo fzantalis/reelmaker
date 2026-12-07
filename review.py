@@ -211,6 +211,7 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-store")
         if rng:
             self.send_header("Content-Range", "bytes %d-%d/%d" % (a, b, size))
         if download_name:
