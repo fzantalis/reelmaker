@@ -1,0 +1,7 @@
+﻿# one term per line: names and jargon Whisper should spell right
+Anthropic
+Claude
+Hugging Face
+agents
+alignment
+vibe coding

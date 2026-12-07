@@ -1,0 +1,5 @@
+﻿# words the Greek dictionary lacks but are correct (one per line)
+νυστεράκι
+αυτοβελτιώνεται
+αυτοπροσδιορίστηκαν
+χακάρουν

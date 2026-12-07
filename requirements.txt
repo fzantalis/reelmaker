@@ -1,0 +1,5 @@
+faster-whisper
+opencv-python-headless
+numpy
+yt-dlp
+spylls

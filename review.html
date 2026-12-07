@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reelmaker Studio</title>
+<style>
+:root{
+  --bg:#f4f3ef;--card:#fff;--card2:#faf9f6;--ink:#1b1b1a;--mut:#6b6a65;--line:#e2e0d8;
+  --acc:#2a78d6;--acc-soft:rgba(42,120,214,.12);--hi:#fff3c4;--warn:#c0392b;--ok:#1e8449;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121211;--card:#1b1b19;--card2:#22221f;--ink:#efeee9;--mut:#9e9d96;--line:#31302c;
+  --acc:#4a96f0;--acc-soft:rgba(74,150,240,.16);--hi:#4a3f12;--warn:#ff6b5b;--ok:#3ddc84;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.sidebar{background:var(--card);border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand h1{font-size:16px;margin:0;letter-spacing:-.01em}
+.jobs{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
+.job-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;background:transparent;text-align:left;width:100%;color:var(--ink)}
+.job-item:hover{background:var(--card2);border-color:var(--line)}
+.job-item.active{background:var(--acc-soft);border-color:var(--acc)}
+.job-meta{font-size:11px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.job-name{font-weight:600;word-break:break-word}
+.badge{display:inline-block;padding:1px 6px;border-radius:999px;font-size:11px;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+.badge.warn{color:var(--warn);border-color:var(--warn)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}
+.del-btn{background:none;border:none;color:var(--mut);cursor:pointer;padding:2px 6px;border-radius:6px;font-size:14px;line-height:1}
+.del-btn:hover{color:var(--warn);background:rgba(192,57,43,.1)}
+.content{padding:18px;max-width:1360px;width:100%;margin:0 auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.mut{color:var(--mut);font-size:12.5px}
+button{font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.pri:hover:not(:disabled){filter:brightness(1.06)}
+button.sm{padding:4px 9px;font-size:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--ink)}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--acc)}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{padding:7px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card2);cursor:pointer;font-weight:500}
+.tab.active{background:var(--acc);color:#fff;border-color:var(--acc)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.dropzone{border:2px dashed var(--line);border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--card2);transition:border-color .15s,background .15s}
+.dropzone.drag{border-color:var(--acc);background:var(--acc-soft)}
+.prog-wrap{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:10px;display:none}
+.prog-bar{height:100%;width:0%;background:var(--acc);transition:width .15s}
+.logbox{font:12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;color:var(--mut);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px;max-height:220px;overflow-y:auto}
+.logbox:empty{display:none}
+.editor{display:grid;grid-template-columns:minmax(280px,400px) minmax(0,1fr);gap:18px;align-items:start}
+.sticky{position:sticky;top:16px}
+video{width:100%;border-radius:10px;background:#000;max-height:66vh}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 8px;border-radius:8px}
+.row.on{background:var(--hi)}
+.row.cut input[type=text]{text-decoration:line-through;opacity:.5}
+.t{font:12px ui-monospace,monospace;color:var(--acc);cursor:pointer;padding-top:8px}
+.row input[type=text]{padding:6px 9px}
+input.dirty{border-color:var(--acc)}
+.flag{color:var(--warn);font-size:12px;margin-top:2px}
+.flag a{color:var(--acc)}
+.fmts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.fmts label{font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer}
+.style-box{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0;background:var(--card2)}
+.style-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12.5px}
+.style-row label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.style-row input[type=color]{width:28px;height:24px;padding:0;border:1px solid var(--line);border-radius:5px;background:none;cursor:pointer}
+.cap-prev{margin-top:8px;background:#141413;border-radius:6px;padding:8px 10px;text-align:center;font-weight:900;letter-spacing:.02em;text-shadow:0 2px 3px #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000}
+.out-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:6px;background:var(--card2);font-size:12.5px}
+.out-links{display:flex;gap:8px;white-space:nowrap}
+.out-links a{color:var(--acc);text-decoration:none}
+.out-links a:hover{text-decoration:underline}
+.hidden{display:none !important}
+.banner{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px;border:1px solid var(--line);background:var(--acc-soft)}
+@media (max-width:920px){
+  .app{grid-template-columns:1fr}
+  .sidebar{border-right:none;border-bottom:1px solid var(--line)}
+  .editor{grid-template-columns:1fr}
+  .sticky{position:static}
+}
+</style></head><body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Reelmaker</h1>
+      <button class="pri sm" id="newBtn">+ New</button>
+    </div>
+    <div class="mut">Jobs in <code>jobs/</code></div>
+    <div class="jobs" id="jobs"></div>
+  </aside>
+
+  <main class="content">
+    <div id="busyBanner" class="banner hidden"></div>
+
+    <!-- NEW VIDEO / IMPORT VIEW -->
+    <section id="newView" class="hidden">
+      <div class="panel" style="max-width:760px">
+        <h2 style="margin:0 0 6px;font-size:18px">New Reel Project</h2>
+        <div class="mut" style="margin-bottom:14px">Paste a YouTube URL or local file path, or upload a video file. Reelmaker will transcribe, auto-cut silences/fillers, and prepare captions for review.</div>
+
+        <div class="tabs">
+          <button type="button" class="tab active" id="tabUrl">URL / Local Path</button>
+          <button type="button" class="tab" id="tabUpload">Upload File</button>
+        </div>
+
+        <div id="paneUrl" class="field" style="margin-bottom:12px">
+          <label for="srcInput">YouTube URL or local video path</label>
+          <input type="text" id="srcInput" placeholder="https://www.youtube.com/watch?v=... or C:\path\to\clip.mp4">
+        </div>
+
+        <div id="paneUpload" class="hidden" style="margin-bottom:12px">
+          <div class="dropzone" id="dropzone">
+            <div id="dropText"><b>Drop a video file here</b> or click to browse (.mp4, .mov, .mkv, .webm)</div>
+            <input type="file" id="fileInput" accept="video/*,audio/*" class="hidden">
+          </div>
+          <div class="prog-wrap" id="progWrap"><div class="prog-bar" id="progBar"></div></div>
+        </div>
+
+        <div class="grid3" style="margin-bottom:12px">
+          <div class="field">
+            <label for="jobName">Job Name (optional)</label>
+            <input type="text" id="jobName" placeholder="auto from filename">
+          </div>
+          <div class="field">
+            <label for="startTs">Start Time (optional)</label>
+            <input type="text" id="startTs" placeholder="e.g. 9:50">
+          </div>
+          <div class="field">
+            <label for="endTs">End Time (optional)</label>
+            <input type="text" id="endTs" placeholder="e.g. 10:53">
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:14px">
+          <div class="field">
+            <label for="langSel">Language</label>
+            <select id="langSel">
+              <option value="el" selected>Greek (el)</option>
+              <option value="en">English (en)</option>
+              <option value="auto">Auto-detect</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="modelSel">Whisper Model</label>
+            <select id="modelSel">
+              <option value="large-v3" selected>large-v3 (best accuracy)</option>
+              <option value="medium">medium (faster)</option>
+              <option value="small">small (fastest)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="pri" id="prepBtn">Prepare &amp; Transcribe</button>
+          <span id="prepStatus" class="mut"></span>
+        </div>
+        <div id="prepLog" class="logbox"></div>
+      </div>
+    </section>
+
+    <!-- EDITOR / REVIEW VIEW -->
+    <section id="editorView" class="hidden">
+      <div class="editor">
+        <div class="sticky">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px">
+            <h2 id="title" style="margin:0;font-size:18px;word-break:break-word">Reel review</h2>
+            <span id="metaBadge" class="badge"></span>
+          </div>
+          <video id="v" controls preload="auto"></video>
+
+          <div class="panel" style="margin-top:12px">
+            <div class="mut">Fix words in place. Tick <b>cut</b> to remove a line from the video.</div>
+            <p style="margin:8px 0"><label><input type="checkbox" id="learn"> remember these fixes for future videos</label><br>
+            <span class="mut">Only unknown words are learned in <code>corrections.json</code>.</span></p>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button class="pri" id="save">Save &amp; re-cut</button>
+              <span id="dirty" class="mut"></span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div style="font-weight:600;margin-bottom:8px">Render Outputs</div>
+            <div id="fmts" class="fmts"></div>
+            <div class="style-box">
+              <div class="style-row">
+                <label>Text <input type="color" id="stFill" value="#ffffff"></label>
+                <label>Highlight <input type="color" id="stHi" value="#ffd60a"></label>
+                <label>Size <input type="range" id="stSize" min="56" max="116" step="2" value="84" style="width:74px"><span id="stSizeVal" class="mut">84</span></label>
+                <label><input type="checkbox" id="stUpper" checked> CAPS</label>
+              </div>
+              <div class="cap-prev" id="capPrev"></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+              <label class="mut" for="mode" style="white-space:nowrap">Layout</label>
+              <select id="mode" style="max-width:160px">
+                <option value="auto">auto</option>
+                <option value="stack">stack</option>
+                <option value="blur">blur</option>
+                <option value="crop">crop</option>
+              </select>
+              <button class="pri" id="render">Render</button>
+            </div>
+            <div id="log" class="logbox"></div>
+            <div id="outs"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="list-head">
+            <div style="font-weight:600">Captions &amp; Cuts</div>
+            <div style="display:flex;gap:6px">
+              <button class="sm pri" id="filterAll">All</button>
+              <button class="sm" id="filterFlag">Flagged only</button>
+            </div>
+          </div>
+          <div id="list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0');
+
+let jobs = [], currentJob = null, plan = null, rows = [];
+let importMode = 'url', selectedFile = null, filterFlagged = false, polling = false;
+
+async function fetchJobs() {
+  const res = await (await fetch('/api/jobs')).json();
+  jobs = res.jobs || [];
+  renderSidebar();
+  return res;
+}
+
+function renderSidebar() {
+  const el = $('#jobs');
+  if (!jobs.length) {
+    el.innerHTML = '<div class="mut" style="padding:8px 2px">No jobs yet. Click <b>+ New</b> to import a video or YouTube URL.</div>';
+    return;
+  }
+  el.innerHTML = '';
+  jobs.forEach(j => {
+    const row = document.createElement('div');
+    row.className = 'job-item' + (j.name === currentJob ? ' active' : '');
+    const dur = j.duration != null ? j.duration + 's' : 'incomplete';
+    row.innerHTML = `<div style="min-width:0;flex:1">
+      <div class="job-name">${esc(j.name)}</div>
+      <div class="job-meta">
+        <span>${dur}</span>
+        ${j.flagged ? `<span class="badge warn">${j.flagged} flagged</span>` : ''}
+        ${j.outputs.length ? `<span class="badge ok">${j.outputs.length} out</span>` : ''}
+      </div>
+    </div>
+    <button class="del-btn" title="Delete job">&times;</button>`;
+    row.onclick = e => {
+      if (e.target.closest('.del-btn')) return;
+      if (!j.ready) return alert('This job does not have a finished plan/cut yet.');
+      openJob(j.name);
+    };
+    row.querySelector('.del-btn').onclick = async e => {
+      e.stopPropagation();
+      if (!confirm('Delete job "' + j.name + '" and all its files?')) return;
+      const r = await fetch('/api/job/' + encodeURIComponent(j.name), { method: 'DELETE' });
+      if (!r.ok) { const d = await r.json(); return alert(d.error || 'Delete failed'); }
+      if (currentJob === j.name) { currentJob = null; showNew(); }
+      await fetchJobs();
+    };
+    el.appendChild(row);
+  });
+}
+
+function showNew() {
+  currentJob = null;
+  renderSidebar();
+  $('#editorView').classList.add('hidden');
+  $('#newView').classList.remove('hidden');
+}
+
+async function openJob(name) {
+  currentJob = name;
+  renderSidebar();
+  $('#newView').classList.add('hidden');
+  $('#editorView').classList.remove('hidden');
+  const r = await fetch('/api/job/' + encodeURIComponent(name) + '/plan');
+  if (!r.ok) { alert('Could not load job: ' + name); return showNew(); }
+  plan = await r.json();
+  $('#title').textContent = plan.job;
+  $('#metaBadge').textContent = plan.chunks.length + ' lines';
+  $('#v').src = '/media/' + encodeURIComponent(plan.job) + '/cut.mp4?' + Date.now();
+  $('#fmts').innerHTML = plan.formats.map(f =>
+    `<label><input type="checkbox" value="${f}" ${f === '9x16' ? 'checked' : ''}> ${f.replace('x', ':')}</label>`
+  ).join('');
+  if (plan.style) {
+    $('#stFill').value = '#' + plan.style.fill.replace(/^#/, '');
+    $('#stHi').value = '#' + plan.style.highlight.replace(/^#/, '');
+    $('#stSize').value = plan.style.size;
+    $('#stUpper').checked = !!plan.style.uppercase;
+  }
+  updateStylePreview();
+  renderOutputs(plan.job, plan.outputs || []);
+  renderRows();
+}
+
+function updateStylePreview() {
+  const fill = $('#stFill').value, hi = $('#stHi').value;
+  const sz = parseInt($('#stSize').value, 10) || 84;
+  const up = $('#stUpper').checked;
+  $('#stSizeVal').textContent = sz;
+  const sample = up ? ['SAMPLE', 'CAPTION', 'STYLE'] : ['Sample', 'caption', 'style'];
+  const el = $('#capPrev');
+  el.style.fontSize = Math.round(sz * 0.24) + 'px';
+  el.style.color = fill;
+  el.innerHTML = `${sample[0]} <span style="color:${hi}">${sample[1]}</span> ${sample[2]}`;
+}
+['stFill', 'stHi', 'stSize', 'stUpper'].forEach(id => $('#' + id).addEventListener('input', updateStylePreview));
+
+function renderOutputs(jobName, outputs) {
+  const el = $('#outs');
+  if (!outputs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = outputs.map(o => {
+    const url = '/out/' + encodeURIComponent(jobName) + '/' + encodeURIComponent(o);
+    return `<div class="out-item">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(o)}</span>
+      <span class="out-links">
+        <a href="${url}" target="_blank">Preview</a>
+        <a href="${url}?download=1">Download</a>
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function renderRows() {
+  const list = $('#list'); list.innerHTML = ''; rows = [];
+  plan.chunks.forEach(c => {
+    const hasUnk = c.words.some(w => w.unk);
+    const unsure = c.words.filter(w => !w.unk && w.p < plan.low).map(w => w.w);
+    const flagged = hasUnk || unsure.length > 0;
+    const fixed = c.words.filter(w => w.orig).map(w => w.orig + '→' + w.w);
+    const el = document.createElement('div'); el.className = 'row';
+    if (filterFlagged && !flagged) el.classList.add('hidden');
+    el.innerHTML = `<span class="t">${fmt(c.s)}</span>
+      <div><input type="text" value="${esc(c.words.map(w => w.w).join(' '))}">
+      ${c.words.filter(w => w.unk).map(w => `<div class="flag">not in dictionary: <b>${esc(w.w)}</b>
+        ${(w.sug || []).map(s => `→ <a href="#" class="sug" data-from="${esc(w.w)}" data-to="${esc(s)}">${esc(s)}</a>`).join(' ')}
+        · <a href="#" class="known" data-w="${esc(w.w)}">add to dictionary</a></div>`).join('')}
+      ${unsure.length ? `<div class="flag">unsure: ${esc(unsure.join(', '))}</div>` : ''}
+      ${fixed.length ? `<div class="mut">auto-fixed: ${esc(fixed.join(', '))}</div>` : ''}</div>
+      <label style="padding-top:6px;white-space:nowrap"><input type="checkbox"> cut</label>`;
+    const inp = el.querySelector('input[type=text]'), cb = el.querySelector('input[type=checkbox]');
+    el.querySelectorAll('.sug').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      const from = a.dataset.from.replace(/[.,;!?·:…]+$/, ''), tail = a.dataset.from.slice(from.length);
+      const keepCase = from[0] && from[0] === from[0].toUpperCase() ? a.dataset.to[0].toUpperCase() + a.dataset.to.slice(1) : a.dataset.to;
+      inp.value = inp.value.split(' ').map(x => x === a.dataset.from ? keepCase + tail : x).join(' ');
+      inp.dispatchEvent(new Event('input')); a.parentElement.style.opacity = .4;
+    });
+    el.querySelectorAll('.known').forEach(a => a.onclick = async e => {
+      e.preventDefault();
+      await fetch('/api/known', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ w: a.dataset.w }) });
+      a.parentElement.remove();
+    });
+    el.querySelector('.t').onclick = () => { $('#v').currentTime = c.s; $('#v').play(); };
+    inp.oninput = () => { inp.classList.toggle('dirty', inp.value !== inp.defaultValue); count(); };
+    cb.onchange = () => { el.classList.toggle('cut', cb.checked); count(); };
+    list.appendChild(el); rows.push({ c, el, inp, cb, flagged });
+  });
+  count();
+}
+
+function applyFilter() {
+  rows.forEach(r => r.el.classList.toggle('hidden', filterFlagged && !r.flagged));
+  $('#filterAll').classList.toggle('pri', !filterFlagged);
+  $('#filterFlag').classList.toggle('pri', filterFlagged);
+}
+$('#filterAll').onclick = () => { filterFlagged = false; applyFilter(); };
+$('#filterFlag').onclick = () => { filterFlagged = true; applyFilter(); };
+
+function count() {
+  const n = rows.filter(r => r.cb.checked || r.inp.value !== r.inp.defaultValue).length;
+  $('#dirty').textContent = n ? n + ' unsaved change' + (n > 1 ? 's' : '') : '';
+}
+
+$('#v').ontimeupdate = () => {
+  const t = $('#v').currentTime;
+  rows.forEach(r => {
+    const on = t >= r.c.s && t < r.c.e;
+    if (on && !r.el.classList.contains('on') && !r.el.classList.contains('hidden')) {
+      r.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+    r.el.classList.toggle('on', on);
+  });
+};
+
+function changes() {
+  const out = [];
+  rows.forEach(({ c, inp, cb }) => {
+    if (cb.checked) return c.words.forEach(w => out.push({ i: w.i, w: w.w, del: true }));
+    if (inp.value === inp.defaultValue) return;
+    const parts = inp.value.trim().split(/\s+/).filter(Boolean);
+    c.words.forEach((w, k) => out.push({ i: w.i, w: parts.length === c.words.length ? parts[k] : (k === 0 ? parts.join(' ') : '') }));
+  });
+  return out;
+}
+
+// Import tabs & drag/drop
+function setImportMode(m) {
+  importMode = m;
+  $('#tabUrl').classList.toggle('active', m === 'url');
+  $('#tabUpload').classList.toggle('active', m === 'upload');
+  $('#paneUrl').classList.toggle('hidden', m !== 'url');
+  $('#paneUpload').classList.toggle('hidden', m !== 'upload');
+}
+$('#tabUrl').onclick = () => setImportMode('url');
+$('#tabUpload').onclick = () => setImportMode('upload');
+
+const dz = $('#dropzone'), fi = $('#fileInput');
+dz.onclick = () => fi.click();
+fi.onchange = () => { if (fi.files[0]) pickFile(fi.files[0]); };
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('drag'); };
+dz.ondragleave = () => dz.classList.remove('drag');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('drag'); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+function pickFile(f) {
+  selectedFile = f;
+  $('#dropText').innerHTML = `<b>${esc(f.name)}</b> (${(f.size / 1048576).toFixed(1)} MB) — click to change`;
+}
+
+function uploadFile(file) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload?filename=' + encodeURIComponent(file.name));
+    $('#progWrap').style.display = 'block';
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) $('#progBar').style.width = Math.round(e.loaded / e.total * 100) + '%';
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+      else reject(new Error('Upload failed (' + xhr.status + ')'));
+    };
+    xhr.onerror = () => reject(new Error('Upload network error'));
+    xhr.send(file);
+  });
+}
+
+function setButtonsDisabled(disabled) {
+  $('#prepBtn').disabled = disabled;
+  $('#save').disabled = disabled;
+  $('#render').disabled = disabled;
+}
+
+async function pollStatus() {
+  if (polling) return;
+  polling = true;
+  setButtonsDisabled(true);
+  let last;
+  try {
+    for (;;) {
+      last = await (await fetch('/api/status')).json();
+      const logText = (last.log || []).join('\n');
+      if (last.task === 'prep') {
+        $('#prepLog').textContent = logText;
+        $('#prepLog').scrollTop = $('#prepLog').scrollHeight;
+      } else {
+        $('#log').textContent = logText;
+        $('#log').scrollTop = $('#log').scrollHeight;
+      }
+      if (last.busy) {
+        $('#busyBanner').textContent = `Running ${last.task || 'task'}${last.job ? ' · ' + last.job : ''} ...`;
+        $('#busyBanner').classList.remove('hidden');
+      } else {
+        $('#busyBanner').classList.add('hidden');
+        break;
+      }
+      await new Promise(r => setTimeout(r, 900));
+    }
+  } finally {
+    polling = false;
+    setButtonsDisabled(false);
+  }
+  await fetchJobs();
+  if (last && !last.error) {
+    if (last.task === 'prep' && last.job) {
+      await openJob(last.job);
+    } else if (last.task === 'save' && currentJob) {
+      await openJob(currentJob);
+    } else if (last.task === 'render' && currentJob) {
+      const p = await (await fetch('/api/job/' + encodeURIComponent(currentJob) + '/plan')).json();
+      renderOutputs(currentJob, p.outputs || []);
+    }
+  }
+  return last;
+}
+
+$('#newBtn').onclick = () => showNew();
+
+$('#prepBtn').onclick = async () => {
+  try {
+    let source = '';
+    if (importMode === 'upload') {
+      if (!selectedFile) return alert('Choose a video file first.');
+      $('#prepStatus').textContent = 'Uploading ...';
+      setButtonsDisabled(true);
+      const up = await uploadFile(selectedFile);
+      source = up.path;
+      $('#prepStatus').textContent = 'Uploaded. Preparing ...';
+    } else {
+      source = $('#srcInput').value.trim();
+      if (!source) return alert('Paste a YouTube URL or local file path.');
+    }
+    const payload = {
+      source,
+      name: $('#jobName').value.trim(),
+      start: $('#startTs').value.trim(),
+      end: $('#endTs').value.trim(),
+      lang: $('#langSel').value,
+      model: $('#modelSel').value,
+    };
+    const r = await fetch('/api/prep', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      setButtonsDisabled(false);
+      $('#prepStatus').textContent = '';
+      return alert(d.error || 'Failed to start prep');
+    }
+    $('#prepStatus').textContent = 'Processing ' + d.job + ' ...';
+    await pollStatus();
+    $('#prepStatus').textContent = '';
+    $('#progWrap').style.display = 'none';
+    $('#progBar').style.width = '0%';
+  } catch (e) {
+    setButtonsDisabled(false);
+    $('#prepStatus').textContent = '';
+    alert(e.message);
+  }
+};
+
+$('#save').onclick = async () => {
+  const ch = changes(); if (!ch.length || !currentJob) return;
+  const r = await fetch('/api/job/' + encodeURIComponent(currentJob) + '/save', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ changes: ch, learn: $('#learn').checked }),
+  });
+  if (!r.ok) { const d = await r.json(); return alert(d.error || 'Save failed'); }
+  await pollStatus();
+};
+
+$('#render').onclick = async () => {
+  if (!currentJob) return;
+  if (changes().length && !confirm('You have unsaved changes. Render without them?')) return;
+  const formats = [...document.querySelectorAll('#fmts input:checked')].map(i => i.value);
+  if (!formats.length) return alert('Select at least one output format.');
+  const style = {
+    fill: $('#stFill').value.replace(/^#/, ''),
+    highlight: $('#stHi').value.replace(/^#/, ''),
+    size: parseInt($('#stSize').value, 10) || 84,
+    uppercase: $('#stUpper').checked,
+  };
+  const r = await fetch('/api/job/' + encodeURIComponent(currentJob) + '/render', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ formats, mode: $('#mode').value, style }),
+  });
+  if (!r.ok) { const d = await r.json(); return alert(d.error || 'Render failed'); }
+  await pollStatus();
+};
+
+(async function init() {
+  const info = await fetchJobs();
+  const st = await (await fetch('/api/status')).json();
+  if (st.busy) {
+    if (st.task === 'prep') showNew();
+    else if (st.job) await openJob(st.job);
+    else showNew();
+    pollStatus();
+    return;
+  }
+  if (info.initial_job && jobs.some(j => j.name === info.initial_job && j.ready)) {
+    await openJob(info.initial_job);
+  } else {
+    showNew();
+  }
+})();
+</script></body></html>
